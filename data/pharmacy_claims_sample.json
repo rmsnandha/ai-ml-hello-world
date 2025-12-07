@@ -1,0 +1,57 @@
+[
+  {
+    "claim_id": "CLM001",
+    "patient_name": "John Smith",
+    "patient_id": "PT12345",
+    "medication": "Lisinopril 10mg",
+    "prescription_number": "RX789012",
+    "fill_date": "2024-01-15",
+    "quantity": 30,
+    "days_supply": 30,
+    "pharmacy_name": "Main Street Pharmacy",
+    "prescriber": "Dr. Sarah Johnson",
+    "copay": 10.00,
+    "insurance_paid": 25.50,
+    "total_cost": 35.50,
+    "status": "Approved",
+    "diagnosis_code": "I10",
+    "diagnosis_description": "Essential hypertension"
+  },
+  {
+    "claim_id": "CLM002",
+    "patient_name": "Mary Davis",
+    "patient_id": "PT67890",
+    "medication": "Metformin 500mg",
+    "prescription_number": "RX345678",
+    "fill_date": "2024-01-18",
+    "quantity": 60,
+    "days_supply": 30,
+    "pharmacy_name": "Central Pharmacy",
+    "prescriber": "Dr. Michael Chen",
+    "copay": 15.00,
+    "insurance_paid": 40.25,
+    "total_cost": 55.25,
+    "status": "Approved",
+    "diagnosis_code": "E11",
+    "diagnosis_description": "Type 2 diabetes mellitus"
+  },
+  {
+    "claim_id": "CLM003",
+    "patient_name": "Robert Wilson",
+    "patient_id": "PT24680",
+    "medication": "Atorvastatin 20mg",
+    "prescription_number": "RX901234",
+    "fill_date": "2024-01-20",
+    "quantity": 90,
+    "days_supply": 90,
+    "pharmacy_name": "Main Street Pharmacy",
+    "prescriber": "Dr. Sarah Johnson",
+    "copay": 20.00,
+    "insurance_paid": 65.75,
+    "total_cost": 85.75,
+    "status": "Approved",
+    "diagnosis_code": "E78.5",
+    "diagnosis_description": "Hyperlipidemia"
+  }
+]
+

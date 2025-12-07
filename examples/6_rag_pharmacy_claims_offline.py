@@ -1,0 +1,420 @@
+"""
+Example 6: RAG System for Pharmacy Claims (Offline Version)
+============================================================
+A RAG system that works WITHOUT downloading any models!
+Perfect for corporate networks with restricted internet.
+
+This version uses simple TF-IDF instead of neural embeddings.
+Still demonstrates the RAG concept perfectly!
+
+Technologies used:
+- scikit-learn: TF-IDF for text similarity (already installed!)
+- No downloads needed
+- Works on any network
+
+Time to run: < 1 second
+Use case: Query your own documents with AI!
+
+NOTE: Only needs packages you already have:
+      (numpy, pandas, scikit-learn)
+"""
+
+import json
+import numpy as np
+from pathlib import Path
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+
+# ============================================================================
+# Sample Pharmacy Claims Data
+# ============================================================================
+
+SAMPLE_CLAIMS = [
+    {
+        "claim_id": "CLM001",
+        "patient_name": "John Smith",
+        "patient_id": "PT12345",
+        "medication": "Lisinopril 10mg",
+        "prescription_number": "RX789012",
+        "fill_date": "2024-01-15",
+        "quantity": 30,
+        "days_supply": 30,
+        "pharmacy_name": "Main Street Pharmacy",
+        "prescriber": "Dr. Sarah Johnson",
+        "copay": 10.00,
+        "insurance_paid": 25.50,
+        "total_cost": 35.50,
+        "status": "Approved",
+        "diagnosis_code": "I10",
+        "diagnosis_description": "Essential hypertension"
+    },
+    {
+        "claim_id": "CLM002",
+        "patient_name": "Mary Davis",
+        "patient_id": "PT67890",
+        "medication": "Metformin 500mg",
+        "prescription_number": "RX345678",
+        "fill_date": "2024-01-18",
+        "quantity": 60,
+        "days_supply": 30,
+        "pharmacy_name": "Central Pharmacy",
+        "prescriber": "Dr. Michael Chen",
+        "copay": 15.00,
+        "insurance_paid": 40.25,
+        "total_cost": 55.25,
+        "status": "Approved",
+        "diagnosis_code": "E11",
+        "diagnosis_description": "Type 2 diabetes mellitus"
+    },
+    {
+        "claim_id": "CLM003",
+        "patient_name": "Robert Wilson",
+        "patient_id": "PT24680",
+        "medication": "Atorvastatin 20mg",
+        "prescription_number": "RX901234",
+        "fill_date": "2024-01-20",
+        "quantity": 90,
+        "days_supply": 90,
+        "pharmacy_name": "Main Street Pharmacy",
+        "prescriber": "Dr. Sarah Johnson",
+        "copay": 20.00,
+        "insurance_paid": 65.75,
+        "total_cost": 85.75,
+        "status": "Approved",
+        "diagnosis_code": "E78.5",
+        "diagnosis_description": "Hyperlipidemia"
+    },
+    {
+        "claim_id": "CLM004",
+        "patient_name": "Jennifer Brown",
+        "patient_id": "PT13579",
+        "medication": "Omeprazole 20mg",
+        "prescription_number": "RX567890",
+        "fill_date": "2024-01-22",
+        "quantity": 30,
+        "days_supply": 30,
+        "pharmacy_name": "Downtown Pharmacy",
+        "prescriber": "Dr. Emily White",
+        "copay": 5.00,
+        "insurance_paid": 18.50,
+        "total_cost": 23.50,
+        "status": "Approved",
+        "diagnosis_code": "K21.9",
+        "diagnosis_description": "Gastro-esophageal reflux disease"
+    },
+    {
+        "claim_id": "CLM005",
+        "patient_name": "James Martinez",
+        "patient_id": "PT11223",
+        "medication": "Albuterol Inhaler",
+        "prescription_number": "RX223344",
+        "fill_date": "2024-01-25",
+        "quantity": 1,
+        "days_supply": 30,
+        "pharmacy_name": "Central Pharmacy",
+        "prescriber": "Dr. Michael Chen",
+        "copay": 25.00,
+        "insurance_paid": 45.00,
+        "total_cost": 70.00,
+        "status": "Approved",
+        "diagnosis_code": "J45.9",
+        "diagnosis_description": "Asthma, unspecified"
+    },
+    {
+        "claim_id": "CLM006",
+        "patient_name": "Patricia Garcia",
+        "patient_id": "PT99887",
+        "medication": "Levothyroxine 50mcg",
+        "prescription_number": "RX445566",
+        "fill_date": "2024-01-28",
+        "quantity": 30,
+        "days_supply": 30,
+        "pharmacy_name": "Main Street Pharmacy",
+        "prescriber": "Dr. Sarah Johnson",
+        "copay": 8.00,
+        "insurance_paid": 12.00,
+        "total_cost": 20.00,
+        "status": "Approved",
+        "diagnosis_code": "E03.9",
+        "diagnosis_description": "Hypothyroidism"
+    }
+]
+
+
+# ============================================================================
+# RAG System Class (Offline Version)
+# ============================================================================
+
+class PharmacyClaimsRAGOffline:
+    """RAG system using TF-IDF (no neural networks, no downloads!)"""
+    
+    def __init__(self):
+        """Initialize the RAG system"""
+        self.vectorizer = TfidfVectorizer(stop_words='english')
+        self.claims = []
+        self.claim_texts = []
+        self.tfidf_matrix = None
+        print("✓ RAG system initialized (offline mode)")
+    
+    def add_claims(self, claims):
+        """Add pharmacy claims to the database"""
+        self.claims = claims
+        
+        # Convert each claim to searchable text
+        self.claim_texts = [self._claim_to_text(claim) for claim in claims]
+        
+        # Create TF-IDF vectors
+        self.tfidf_matrix = self.vectorizer.fit_transform(self.claim_texts)
+        
+        print(f"✓ Added {len(claims)} claims to database")
+    
+    def _claim_to_text(self, claim):
+        """Convert claim JSON to searchable text"""
+        text = f"""
+        Claim ID: {claim['claim_id']}
+        Patient: {claim['patient_name']} (ID: {claim['patient_id']})
+        Medication: {claim['medication']}
+        Prescription Number: {claim['prescription_number']}
+        Fill Date: {claim['fill_date']}
+        Quantity: {claim['quantity']}
+        Days Supply: {claim['days_supply']}
+        Pharmacy: {claim['pharmacy_name']}
+        Prescriber: {claim['prescriber']}
+        Copay: ${claim['copay']:.2f}
+        Insurance Paid: ${claim['insurance_paid']:.2f}
+        Total Cost: ${claim['total_cost']:.2f}
+        Status: {claim['status']}
+        Diagnosis: {claim['diagnosis_description']} ({claim['diagnosis_code']})
+        """
+        return text.strip()
+    
+    def search(self, query, n_results=3):
+        """Search for relevant claims using TF-IDF similarity"""
+        # Vectorize the query
+        query_vec = self.vectorizer.transform([query])
+        
+        # Calculate cosine similarity
+        similarities = cosine_similarity(query_vec, self.tfidf_matrix)[0]
+        
+        # Get top N results
+        top_indices = np.argsort(similarities)[::-1][:n_results]
+        
+        results = {
+            'documents': [[self.claim_texts[i] for i in top_indices]],
+            'metadatas': [[self.claims[i] for i in top_indices]],
+            'similarities': [similarities[i] for i in top_indices]
+        }
+        
+        return results
+    
+    def query(self, question):
+        """Answer a question about pharmacy claims"""
+        # Determine how many results to return
+        question_lower = question.lower()
+        
+        # If user wants "all" or wants count, return all claims
+        wants_all = any(phrase in question_lower for phrase in [
+            "all claims", "show all", "list all",
+            "total claims", "how many", "count",
+            "total cost", "sum of"
+        ])
+        
+        if wants_all:
+            n_results = len(self.claims)
+        else:
+            n_results = 3  # Default for specific queries
+        
+        # Step 1: Retrieve relevant claims
+        results = self.search(question, n_results=n_results)
+        
+        if not results['metadatas'][0]:
+            return "No relevant claims found.", []
+        
+        # Step 2: Generate answer from retrieved claims
+        answer = self._generate_answer(question, results['metadatas'][0], question)
+        
+        return answer, results['metadatas'][0]
+    
+    def _generate_answer(self, question, claims_metadata, original_question=""):
+        """Generate answer from retrieved claims"""
+        question_lower = original_question.lower()
+        
+        # Handle different query types
+        if "count" in question_lower or "how many" in question_lower or "total claims" in question_lower:
+            # Count query
+            total_cost = sum(claim['total_cost'] for claim in claims_metadata)
+            total_copay = sum(claim['copay'] for claim in claims_metadata)
+            total_insurance = sum(claim['insurance_paid'] for claim in claims_metadata)
+            
+            answer_parts = [
+                f"📊 Total Claims Count: {len(claims_metadata)}\n",
+                f"💰 Total Cost: ${total_cost:.2f}",
+                f"   Patient Copay: ${total_copay:.2f}",
+                f"   Insurance Paid: ${total_insurance:.2f}\n",
+                f"\nDetails for all {len(claims_metadata)} claims:\n"
+            ]
+        elif "all claims" in question_lower or "show all" in question_lower or "list all" in question_lower:
+            answer_parts = [f"Showing all {len(claims_metadata)} claims:\n"]
+        else:
+            answer_parts = [f"Found {len(claims_metadata)} relevant claim(s):\n"]
+        
+        for i, claim in enumerate(claims_metadata, 1):
+            claim_summary = (
+                f"\n{i}. Claim {claim['claim_id']}: "
+                f"{claim['patient_name']} received {claim['medication']} "
+                f"on {claim['fill_date']}. "
+                f"Total cost: ${claim['total_cost']:.2f} "
+                f"(Copay: ${claim['copay']:.2f}, Insurance: ${claim['insurance_paid']:.2f}). "
+                f"Prescribed by {claim['prescriber']} at {claim['pharmacy_name']}. "
+                f"Diagnosis: {claim['diagnosis_description']}."
+            )
+            answer_parts.append(claim_summary)
+        
+        return "\n".join(answer_parts)
+
+
+# ============================================================================
+# Main Demo
+# ============================================================================
+
+def demo_basic_queries(rag_system):
+    """Demo basic queries"""
+    print()
+    print("=" * 70)
+    print("DEMO: Basic Queries")
+    print("=" * 70)
+    print()
+    
+    queries = [
+        "Total claims count",  # NEW: Shows count + all claims with totals
+        "Show me all claims",  # NEW: Shows all 6 claims
+        "What medications did John Smith receive?",
+        "Which claims were filled at Main Street Pharmacy?",
+        "What was prescribed by Dr. Sarah Johnson?",
+    ]
+    
+    for i, query in enumerate(queries, 1):
+        print(f"Query {i}: {query}")
+        print("-" * 70)
+        answer, claims = rag_system.query(query)
+        print(answer)
+        print()
+
+
+def interactive_mode(rag_system):
+    """Interactive query mode"""
+    print()
+    print("=" * 70)
+    print("🎮 INTERACTIVE MODE")
+    print("=" * 70)
+    print()
+    print("Ask questions about your pharmacy claims!")
+    print()
+    print("Example questions:")
+    print("  • Total claims count  ← Returns count + totals!")
+    print("  • Show me all claims  ← Returns ALL claims!")
+    print("  • How many claims?    ← Count query")
+    print("  • What medications did [patient name] receive?")
+    print("  • Show me claims for [medication name]")
+    print("  • Which claims were filled at [pharmacy name]?")
+    print("  • Find claims by [doctor name]")
+    print()
+    print("Type 'quit' to exit")
+    print()
+    
+    while True:
+        question = input("Your question: ").strip()
+        
+        if question.lower() in ['quit', 'exit', 'q']:
+            break
+        
+        if not question:
+            continue
+        
+        print()
+        print("Searching claims...")
+        answer, claims = rag_system.query(question)
+        print()
+        print("Answer:")
+        print("-" * 70)
+        print(answer)
+        print("-" * 70)
+        print()
+
+
+def main():
+    print()
+    print("=" * 70)
+    print("EXAMPLE 6: RAG System for Pharmacy Claims (Offline)")
+    print("=" * 70)
+    print()
+    print("This version works WITHOUT internet/downloads!")
+    print()
+    print("RAG = Retrieval-Augmented Generation")
+    print()
+    print("This system:")
+    print("  1. Loads your pharmacy claims JSON documents")
+    print("  2. Indexes them using TF-IDF")
+    print("  3. Answers questions about your specific claims")
+    print("  4. Works on ANY network (no downloads!)")
+    print()
+    
+    # Step 1: Initialize RAG system
+    print("🔧 Step 1: Initializing RAG system...")
+    rag = PharmacyClaimsRAGOffline()
+    print()
+    
+    # Step 2: Load claims
+    print("📥 Step 2: Loading pharmacy claims...")
+    print(f"   Loading {len(SAMPLE_CLAIMS)} sample claims")
+    rag.add_claims(SAMPLE_CLAIMS)
+    print()
+    
+    # Step 3: Demo queries
+    demo_basic_queries(rag)
+    
+    # Step 4: Interactive mode
+    choice = input("Try interactive mode? (y/n): ").strip().lower()
+    if choice == 'y':
+        interactive_mode(rag)
+    
+    print()
+    print("=" * 70)
+    print("✅ RAG Demo Complete!")
+    print("=" * 70)
+    print()
+    print("💡 What just happened?")
+    print()
+    print("   1. LOADED: Your pharmacy claims JSON documents")
+    print("   2. INDEXED: Using TF-IDF (Term Frequency - Inverse Document Frequency)")
+    print("   3. QUERIED: Asked questions in natural language")
+    print("   4. RETRIEVED: Found relevant claims")
+    print("   5. GENERATED: Created answers from YOUR data")
+    print()
+    print("🎯 This is RAG (Retrieval-Augmented Generation)!")
+    print()
+    print("   ✅ Works OFFLINE (no downloads!)")
+    print("   ✅ Fast (<1 second)")
+    print("   ✅ Uses TF-IDF instead of neural embeddings")
+    print("   ✅ Perfect for corporate networks")
+    print()
+    print("📊 The RAG Pipeline:")
+    print()
+    print("   User Question")
+    print("        ↓")
+    print("   TF-IDF Vectorization")
+    print("        ↓")
+    print("   Cosine Similarity Search")
+    print("        ↓")
+    print("   Find Most Similar Claims")
+    print("        ↓")
+    print("   Generate Answer")
+    print()
+    print("🚀 This works on ANY network - no SSL issues!")
+    print()
+
+
+if __name__ == "__main__":
+    main()
+
